@@ -37,7 +37,7 @@ body.open .card{animation:cardopen 1.1s cubic-bezier(.22,.9,.3,1.15) forwards}
 h1{font-size:30px;font-weight:800;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ar{color:var(--txt);font-size:17px;margin-top:2px}
 .role{color:var(--gold);font-size:13px;letter-spacing:2px;margin:8px 0 14px}
-.cred{list-style:none;color:var(--mut);font-size:15px;line-height:1.9;margin-bottom:6px}
+.slogan{display:inline-block;margin:2px auto 4px;padding:7px 26px;border-radius:999px;border:1px solid rgba(var(--gold-rgb),.55);background:linear-gradient(135deg,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),.04));color:var(--gold2);font-size:18px;font-weight:800;letter-spacing:.5px;box-shadow:0 4px 18px rgba(var(--gold-rgb),.18)}
 .gold-line{height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:14px auto 24px;width:70%}
 
 .btn,.lk,.save{position:relative;overflow:hidden;isolation:isolate}
@@ -58,7 +58,7 @@ h1{font-size:30px;font-weight:800;background:linear-gradient(90deg,var(--gold),v
 .lk em{color:var(--gold);font-style:normal;font-size:20px}
 .btn:active,.lk:active,.save:active{transform:scale(.95)}
 .rv{opacity:0;transform:translateY(26px) scale(.95);filter:blur(6px)}
-body.open .rv{animation:rv .75s cubic-bezier(.2,.85,.25,1) forwards}
+.rv.in{animation:rv .75s cubic-bezier(.2,.85,.25,1) forwards}
 @keyframes rv{to{opacity:1;transform:none;filter:none}}
 
 /* ---- زرار اطلب كارتك: دايرة عائمة تتحول لزرار عريض ---- */
@@ -100,7 +100,7 @@ body.open .fab{opacity:1;pointer-events:auto;transition:opacity .6s .8s}
 <script>
 const C = {
   brand:{ name:"ChocoFree", nameAr:"شوكو فري", title:"Stevia Chocolate",
-    bio:["طعم لا يُقاوم","متعة .. بدون سكر","محلاة بستيفيا"] },
+    bio:["طعم لا يُقاوم"] },
   contact:{
     phone:"+201121911112", phone2:"+447940792939",
     whatsappText:"أهلاً، حابب أستفسر عن منتجات ChocoFree",
@@ -136,7 +136,7 @@ push(add('<div class="badge"><span>Free</span></div>'));
 push(add('<h1>'+esc(C.brand.name)+'</h1>'));
 push(add('<div class="ar">'+esc(C.brand.nameAr)+'</div>'));
 push(add('<div class="role">'+esc(C.brand.title)+'</div>'));
-push(add('<ul class="cred">'+C.brand.bio.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'));
+push(add('<div><span class="slogan">'+esc(C.brand.bio[0])+'</span></div>'));
 push(add('<div class="gold-line"></div>'));
 const saveBtn=push(add('<button class="save" id="saveBtn">'+esc(C.text.save)+'</button>'));
 push(add('<div class="sec">'+esc(C.text.bookTitle)+'</div>'));
@@ -162,7 +162,7 @@ C.sections.forEach(sec=>{
   });
 });
 push(add('<div class="fab-slot" id="fabSlot"><div class="fpill"><span>'+esc(C.cta.pill)+'</span></div></div>'));
-nodes.forEach((n,i)=>n.style.animationDelay=(0.25+i*0.09)+'s');
+
 
 saveBtn.onclick=()=>{
   const v=['BEGIN:VCARD','VERSION:3.0','FN:'+C.brand.name,'ORG:'+C.brand.name,
@@ -196,7 +196,28 @@ requestAnimationFrame(frame);
 /* المقدمة: الفيديو يخلص أو تخطي ← الكارت يطلع ويتفتح */
 const intro=$('intro'),vid=$('introVid');
 let opened=false;
-const openCard=()=>{if(opened)return;opened=true;intro.classList.add('done');document.body.classList.add('open');setTimeout(()=>intro.remove(),900);};
+const openCard=()=>{if(opened)return;opened=true;intro.classList.add('done');document.body.classList.add('open');setTimeout(()=>intro.remove(),900);setTimeout(autoReveal,650);};
+const autoReveal=()=>{
+  const pending=nodes.slice();let stopped=false,phase=0,last=performance.now();
+  const halt=()=>{stopped=true;pending.forEach(n=>n.classList.add('in'));pending.length=0;};
+  ['touchstart','wheel','mousedown','keydown'].forEach(ev=>addEventListener(ev,halt,{once:true,passive:true}));
+  window.scrollTo(0,0);
+  const tick=now=>{
+    if(stopped)return;
+    const dt=Math.min(now-last,50)/1000;last=now;
+    const maxS=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+    if(phase===0){
+      window.scrollBy(0,210*dt);
+      for(let i=pending.length-1;i>=0;i--){if(pending[i].getBoundingClientRect().top<innerHeight*0.72){pending[i].classList.add('in');pending.splice(i,1);}}
+      if(window.scrollY>=maxS-2){pending.forEach(n=>n.classList.add('in'));pending.length=0;phase=1;setTimeout(()=>{phase=2;last=performance.now();requestAnimationFrame(tick);},1100);return;}
+    }else if(phase===2){
+      window.scrollBy(0,-900*dt);
+      if(window.scrollY<=0){window.scrollTo(0,0);return;}
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
 vid.addEventListener('ended',openCard);
 vid.addEventListener('error',openCard);
 $('skip').addEventListener('click',openCard);
